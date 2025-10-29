@@ -1,0 +1,38 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DJANGO_SETTINGS_MODULE: project.settings
+
+build:
+  stage: build
+  image: python:3.12-slim
+  script:
+    - pip install -r requirements.txt
+    - python manage.py collectstatic --noinput
+  artifacts:
+    paths:
+      - staticfiles/
+  only:
+    - main
+
+test:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - pytest
+  only:
+    - main
+
+deploy:
+  stage: deploy
+  script:
+    - ssh ubuntu@server "cd /app && docker compose pull && docker compose up -d"
+  environment:
+    name: production
+    url: https://educapp.com
+  only:
+    - main
